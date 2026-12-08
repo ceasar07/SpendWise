@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Financial Resources | SpendWise</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f5f7fb;
+      color: #222;
+    }
+    h1 { color: #2563eb; }
+    input, button {
+      padding: 12px;
+      margin: 5px 0;
+      font-size: 16px;
+    }
+    input { width: 65%; max-width: 400px; }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .result {
+      background: white;
+      padding: 16px;
+      margin-top: 15px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+    a { color: #2563eb; }
+  </style>
+</head>
+<body>
+  <a href="index.html">Back to Dashboard</a>
+
+  <h1>SpendWise Financial Resources</h1>
+  <p>
+    Search for information about budgeting,
+    saving money, and managing debt.
+  </p>
+
+  <form id="search-form">
+    <input
+      type="search"
+      id="search-input"
+      placeholder="Example: how to budget money"
+      maxlength="100"
+      required
+    >
+    <button type="submit">Search</button>
+  </form>
+
+  <div>
+    <button type="button"
+      data-topic="Personal budget">
+      Budgeting
+    </button>
+    <button type="button"
+      data-topic="Saving money">
+      Saving Money
+    </button>
+    <button type="button"
+      data-topic="Debt management">
+      Debt Management
+    </button>
+  </div>
+
+  <p id="status" aria-live="polite"></p>
+  <div id="results"></div>
+
+  <p>
+    Educational articles provided by Wikipedia.
+    These are not personalized financial advice
+    or live loan offers.
+  </p>
+
+  <script>
+    const form = document.getElementById("search-form");
+    const input = document.getElementById("search-input");
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+
+    async function searchResources(topic) {
+      results.replaceChildren();
+      status.textContent = "Searching resources...";
+
+      const url = new URL(
+        "https://en.wikipedia.org/w/api.php"
+      );
+
+      url.search = new URLSearchParams({
+        action: "query",
+        list: "search",
+        srsearch: topic,
+        srnamespace: "0",
+        srlimit: "6",
+        format: "json",
+        origin: "*"
+      });
+
+      try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+          throw new Error("API request failed.");
+        }
+
+        const data = await response.json();
+        const articles = data.query?.search || [];
+
+        if (articles.length === 0) {
+          status.textContent = "No results found.";
+          return;
+        }
+
+        status.textContent =
+          articles.length + " resources found.";
+
+        articles.forEach(article => {
+          const card = document.createElement("div");
+          card.className = "result";
+
+          const heading = document.createElement("h3");
+          const link = document.createElement("a");
+
+          link.href =
+            "https://en.wikipedia.org/?curid=" +
+            encodeURIComponent(article.pageid);
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = article.title;
+
+          heading.appendChild(link);
+
+          const summary = document.createElement("p");
+
+          // Convert API snippet markup to plain text.
+          const parsed = new DOMParser().parseFromString(
+            article.snippet || "", "text/html"
+          );
+          summary.textContent = parsed.body.textContent;
+
+          card.appendChild(heading);
+          card.appendChild(summary);
+          results.appendChild(card);
+        });
+
+      } catch (error) {
+        status.textContent =
+          "Unable to load resources. Try again.";
+      }
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      searchResources(input.value.trim());
+    });
+
+    document.querySelectorAll("[data-topic]")
+      .forEach(button => {
+        button.addEventListener("click", () => {
+          input.value = button.dataset.topic;
+          searchResources(input.value);
+        });
+      });
+  </script>
+</body>
+</html>
